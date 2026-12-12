@@ -2,7 +2,7 @@ export interface DemoAuditLog { time: string; admin: string; type: string; targe
 export interface DemoService { name: string; icon: string; status: 'ok' | 'off' | 'unknown'; label: string; purpose: string; description: string; latency?: string }
 export interface OperationsData { logs: DemoAuditLog[]; services: DemoService[]; snapshot: string }
 
-export const auditTypes = ['登录', '数据查询', '敏感数据查看', '分类管理']
+export const auditTypes = ['登录', '数据查询', '敏感数据查看', '分类管理', '额度管理']
 // 日志来自原型；概览独有的失败登录样例补入集合，其请求 ID 显式标为 demo。
 // 记录互不构成生产事实；本地操作不追加审计，也不继承原型中的账号锁定承诺。
 const operationsData: OperationsData = {

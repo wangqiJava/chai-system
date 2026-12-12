@@ -10,6 +10,7 @@ export function safeAuthDestination(value: unknown): string {
     const keys: Record<string, string[]> = {
       '/dashboard': [],
       '/users': ['user', 'name', 'from', 'to', 'page', 'size', 'uid'],
+      '/ai-quotas': ['user', 'name', 'page', 'size'],
       '/business-data': ['tab', 'user', 'keyword', 'ledger', 'type', 'category', 'from', 'to', 'month', 'page', 'size', 'lid', 'rid'],
       '/categories': ['tab', 'name', 'type', 'status', 'user', 'page', 'size'],
       '/audit-logs': ['from', 'to', 'admin', 'type', 'result', 'request', 'id', 'page', 'size'],
@@ -40,6 +41,7 @@ const router = createRouter({
         { path: '', redirect: '/dashboard' },
         { path: 'dashboard', name: 'dashboard', component: isDemoMode ? () => import('../views/DashboardView.vue') : apiWorkspace, meta: { title: isDemoMode ? '数据概览' : '管理工作台' } },
         { path: 'users', name: 'users', component: isDemoMode ? () => import('../views/UsersView.vue') : () => import('../views/ApiUsersView.vue'), meta: { title: '用户管理' } },
+        { path: 'ai-quotas', name: 'ai-quotas', component: () => import('../views/ApiAiQuotasView.vue'), meta: { title: 'AI 额度' } },
         { path: 'business-data', name: 'business-data', component: isDemoMode ? () => import('../views/BusinessDataView.vue') : () => import('../views/ApiBusinessDataView.vue'), meta: { title: '业务数据查询' } },
         { path: 'categories', name: 'categories', component: isDemoMode ? () => import('../views/CategoriesView.vue') : () => import('../views/ApiCategoriesView.vue'), meta: { title: '分类管理' } },
         { path: 'audit-logs', name: 'audit-logs', component: isDemoMode ? () => import('../views/AuditLogsView.vue') : () => import('../views/ApiAuditLogsView.vue'), meta: { title: '操作日志' } },

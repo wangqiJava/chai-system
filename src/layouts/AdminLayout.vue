@@ -23,7 +23,7 @@ try { desktopCollapsed.value = localStorage.getItem('chai-system.sidebar.collaps
 
 const collapsed = computed(() => narrow.value ? !narrowExpanded.value : desktopCollapsed.value)
 const groups: { title: string; items: { name: string; icon: string; to?: string }[] }[] = [
-  { title: '业务管理', items: [{ name: '用户管理', icon: 'i-user', to: '/users' }, { name: '业务数据查询', icon: 'i-book', to: '/business-data' }, { name: '分类管理', icon: 'i-tag', to: '/categories' }] },
+  { title: '业务管理', items: [{ name: '用户管理', icon: 'i-user', to: '/users' }, { name: '业务数据查询', icon: 'i-book', to: '/business-data' }, { name: '分类管理', icon: 'i-tag', to: '/categories' }, { name: 'AI 额度', icon: 'i-gauge', to: '/ai-quotas' }] },
   { title: '运维支持', items: [{ name: '操作日志', icon: 'i-log', to: '/audit-logs' }, { name: '系统状态', icon: 'i-server', to: '/system-status' }, { name: '用户反馈', icon: 'i-msg', to: '/feedback' }] },
 ]
 
@@ -111,7 +111,7 @@ onBeforeUnmount(() => {
         <template v-for="group in groups" :key="group.title">
           <div class="nav-group">{{ group.title }}</div>
           <template v-for="item in group.items" :key="item.name">
-            <RouterLink v-if="item.to" :to="item.to" class="nav-item" active-class="active" :title="isDemoMode || item.to === '/users' ? item.name : item.to === '/business-data' ? '账本/流水/预算只读，金额和备注只读展示' : item.to === '/categories' ? '系统分类可管理，用户自建分类只读' : item.to === '/audit-logs' ? '服务端审计日志，只读' : item.to === '/system-status' ? 'API、MySQL、Redis 实时连通性，只读' : item.to === '/feedback' ? '微信小程序原生反馈，外部渠道处理' : `${item.name}：接口待接入`" :aria-label="item.name"><AppIcon :name="item.icon" /><span>{{ item.name }}</span><span v-if="!isDemoMode && !['/users', '/audit-logs', '/system-status', '/feedback'].includes(item.to || '')" class="nav-tag pending-tag">{{ item.to === '/business-data' ? '已接入 · 只读' : item.to === '/categories' ? '部分可管理' : '待接入' }}</span><span v-else-if="!isDemoMode && item.to === '/feedback'" class="nav-tag external-tag">外部渠道</span></RouterLink>
+            <RouterLink v-if="item.to" :to="item.to" class="nav-item" active-class="active" :title="isDemoMode || item.to === '/users' ? item.name : item.to === '/business-data' ? '账本/流水/预算只读，金额和备注只读展示' : item.to === '/categories' ? '系统分类可管理，用户自建分类只读' : item.to === '/ai-quotas' ? '用户 AI 解析额度，可维护' : item.to === '/audit-logs' ? '服务端审计日志，只读' : item.to === '/system-status' ? 'API、MySQL、Redis 实时连通性，只读' : item.to === '/feedback' ? '微信小程序原生反馈，外部渠道处理' : `${item.name}：接口待接入`" :aria-label="item.name"><AppIcon :name="item.icon" /><span>{{ item.name }}</span><span v-if="!isDemoMode && !['/users', '/ai-quotas', '/audit-logs', '/system-status', '/feedback'].includes(item.to || '')" class="nav-tag pending-tag">{{ item.to === '/business-data' ? '已接入 · 只读' : item.to === '/categories' ? '部分可管理' : '待接入' }}</span><span v-else-if="!isDemoMode && item.to === '/feedback'" class="nav-tag external-tag">外部渠道</span></RouterLink>
             <button v-else class="nav-item nav-pending" type="button" disabled :title="`${item.name}：待后续开发`" :aria-label="`${item.name}，待开发`">
               <AppIcon :name="item.icon" /><span>{{ item.name }}</span><span class="nav-tag pending-tag">待开发</span>
             </button>

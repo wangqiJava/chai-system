@@ -44,6 +44,7 @@
   sym('i-key', '<circle cx="7.5" cy="16.5" r="4.2"/><path d="M10.6 13.4L21 3"/><path d="M15.5 8.5l3 3"/>');
   sym('i-database', '<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5V18.5c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V5.5"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/>');
   sym('i-monitor', '<rect x="3" y="4" width="18" height="12.5" rx="2"/><path d="M9 20.5h6M12 16.5v4"/>');
+  sym('i-gauge', '<path d="M4.5 17.5a8.5 8.5 0 1 1 15 0"/><path d="M12 17.5l4.3-5.6"/><circle cx="12" cy="17.5" r="1.2"/>');
   sym('i-inbox', '<path d="M3.5 13.2L7 5h10l3.5 8.2v5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5z"/><path d="M3.5 13.2H9a3 3 0 0 0 6 0h5.5"/>');
   sym('i-chart', '<path d="M3.5 20.5h17"/><path d="M4.5 15.5l4.5-5 3.5 3 6.5-7.5"/>');
 

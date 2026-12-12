@@ -1,4 +1,6 @@
-export interface AdminUser { id: string; nickname: string | null; createdAt: string; updatedAt: string; ledgerCount: number; transactionCount: number }
+export type AiQuotaMode = 'default' | 'custom' | 'unlimited'
+export interface AiQuota { mode: AiQuotaMode; dailyLimit: number | null }
+export interface AdminUser { id: string; nickname: string | null; createdAt: string; updatedAt: string; ledgerCount: number; transactionCount: number; aiQuota: AiQuota }
 export interface AdminUsersPage { items: AdminUser[]; total: number; page: number; size: number }
 export interface AdminUsersQuery { user?: string; name?: string; from?: string; to?: string; page: number; size: number }
 type UserErrorKind = 'http' | 'network' | 'timeout' | 'invalid-response' | 'cancelled'
@@ -19,9 +21,17 @@ export function isUserDate(value: string) {
 function object(value: unknown): value is Record<string, unknown> { return Boolean(value) && typeof value === 'object' && !Array.isArray(value) }
 const count = (value: unknown) => Number.isSafeInteger(value) && Number(value) >= 0
 function timestamp(value: unknown): value is string { return typeof value === 'string' && Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value }
+function aiQuota(value: unknown): AiQuota {
+  if (!object(value) || !['default', 'custom', 'unlimited'].includes(String(value.mode))) throw new AdminUsersError('invalid-response')
+  const dailyLimit = value.dailyLimit
+  if (dailyLimit !== null && !(Number.isSafeInteger(dailyLimit) && Number(dailyLimit) >= 1 && Number(dailyLimit) <= 1000)) throw new AdminUsersError('invalid-response')
+  if (value.mode === 'custom' && dailyLimit === null) throw new AdminUsersError('invalid-response')
+  if (value.mode !== 'custom' && dailyLimit !== null) throw new AdminUsersError('invalid-response')
+  return { mode: value.mode as AiQuotaMode, dailyLimit: dailyLimit as number | null }
+}
 function user(value: unknown): AdminUser {
   if (!object(value) || typeof value.id !== 'string' || !isUserId(value.id) || !(value.nickname === null || typeof value.nickname === 'string' && Array.from(value.nickname).length <= 64) || !timestamp(value.createdAt) || !timestamp(value.updatedAt) || !count(value.ledgerCount) || !count(value.transactionCount)) throw new AdminUsersError('invalid-response')
-  return { id: value.id, nickname: value.nickname as string | null, createdAt: value.createdAt, updatedAt: value.updatedAt, ledgerCount: value.ledgerCount as number, transactionCount: value.transactionCount as number }
+  return { id: value.id, nickname: value.nickname as string | null, createdAt: value.createdAt, updatedAt: value.updatedAt, ledgerCount: value.ledgerCount as number, transactionCount: value.transactionCount as number, aiQuota: aiQuota(value.aiQuota) }
 }
 async function read(path: string, signal?: AbortSignal): Promise<unknown> {
   if (signal?.aborted) throw new AdminUsersError('cancelled')
@@ -60,4 +70,44 @@ export async function fetchAdminUser(id: string, signal?: AbortSignal) {
   const result = user(await read(`/${encodeURIComponent(id)}`, signal))
   if (result.id.toLowerCase() !== id.toLowerCase()) throw new AdminUsersError('invalid-response')
   return result
+}
+
+export class AdminAiQuotaError extends Error {
+  constructor(public readonly kind: UserErrorKind, public readonly status = 0) {
+    const messages: Record<number, string> = { 401: '管理员会话已失效，请重新登录。', 403: '额度操作被拒绝，请核对管理员权限与访问来源。', 404: '用户不存在、已删除或不可维护。', 422: '额度参数无效：自定义次数须为 1–1000 的整数。', 429: '操作过于频繁，请稍后重试。', 503: '额度服务暂不可用，请稍后重试。' }
+    super(kind === 'http' ? messages[status] || '额度保存失败，请稍后重试。' : kind === 'timeout' ? '额度保存超时，请重试。' : kind === 'network' ? '无法连接额度服务，请检查网络。' : kind === 'cancelled' ? '操作已取消。' : '额度接口返回格式不正确，未应用该响应。')
+    this.name = 'AdminAiQuotaError'
+  }
+}
+async function write(path: string, body: Record<string, unknown>, signal?: AbortSignal): Promise<unknown> {
+  if (signal?.aborted) throw new AdminAiQuotaError('cancelled')
+  const controller = new AbortController()
+  let timedOut = false
+  const abort = () => controller.abort()
+  signal?.addEventListener('abort', abort, { once: true })
+  const timer = setTimeout(() => { timedOut = true; controller.abort() }, 10000)
+  try {
+    const response = await fetch(`/api/v1/admin/users${path}`, { method: 'PATCH', credentials: 'same-origin', mode: 'same-origin', redirect: 'error', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: controller.signal })
+    if (!response.ok) throw new AdminAiQuotaError('http', response.status)
+    if (!response.headers.get('Content-Type')?.toLowerCase().includes('application/json')) throw new AdminAiQuotaError('invalid-response')
+    let data: unknown
+    try { data = await response.json() } catch (error) { if (controller.signal.aborted) throw error; throw new AdminAiQuotaError('invalid-response') }
+    if (!object(data) || data.code !== 0 || !Object.hasOwn(data, 'data')) throw new AdminAiQuotaError('invalid-response')
+    return data.data
+  } catch (error) {
+    if (error instanceof AdminAiQuotaError) throw error
+    if (controller.signal.aborted) throw new AdminAiQuotaError(timedOut ? 'timeout' : 'cancelled')
+    throw new AdminAiQuotaError('network')
+  } finally { clearTimeout(timer); signal?.removeEventListener('abort', abort) }
+}
+export async function updateAdminUserAiQuota(id: string, input: { mode: AiQuotaMode; dailyLimit?: number }, signal?: AbortSignal): Promise<{ id: string; aiQuota: AiQuota }> {
+  if (!isUserId(id)) throw new AdminAiQuotaError('http', 422)
+  const body = input.mode === 'custom' ? { mode: input.mode, dailyLimit: input.dailyLimit } : { mode: input.mode }
+  const value = await write(`/${encodeURIComponent(id)}/ai-quota`, body, signal)
+  if (!object(value) || typeof value.id !== 'string' || value.id.toLowerCase() !== id.toLowerCase()) throw new AdminAiQuotaError('invalid-response')
+  try {
+    return { id: value.id, aiQuota: aiQuota(value.aiQuota) }
+  } catch {
+    throw new AdminAiQuotaError('invalid-response')
+  }
 }
